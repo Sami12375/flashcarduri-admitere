@@ -297,4 +297,40 @@ function render(){
 function flip(){
   const card = document.getElementById("card");
   if (!card) return;
-  flipped = !
+  flipped = !flipped;
+  card.classList.toggle("flipped", flipped);
+  const back = card.querySelector(".back");
+  if (back) back.setAttribute("aria-hidden", String(!flipped));
+  const rate = document.getElementById("rate");
+  if (rate) rate.style.visibility = flipped ? "visible" : "hidden";
+}
+
+function answer(knew) {
+  const x = state[subject];
+  const i = x.q.shift();
+  if (knew) {
+    x.known++;
+    x.redo = x.redo.filter(item => item !== i);
+  } else {
+    if (!x.redo.includes(i)) x.redo.push(i);
+    x.q.push(i);
+  }
+  save();
+  render();
+}
+
+document.addEventListener("click", e => {
+  const act = e.target.closest("[data-act]")?.dataset.act;
+  if (act === "bio" || act === "chem") { subject = act; flipped = false; render(); return; }
+  if (act === "home") { subject = null; render(); return; }
+  if (act === "restart") { delete state[subject]; save(); flipped = false; render(); return; }
+  if (act === "know") { flipped = false; answer(true); return; }
+  if (act === "redo") { flipped = false; answer(false); return; }
+  if (e.target.closest("#card")) flip();
+});
+
+render();
+</script>
+</body>
+</html>
+
