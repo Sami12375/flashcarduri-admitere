@@ -306,8 +306,9 @@ function flip(){
 }
 
 function answer(knew) {
-  const x = state[subject];
+  const x = S.sess[subject];
   const i = x.q.shift();
+  practice();
   if (knew) {
     x.known++;
     x.redo = x.redo.filter(item => item !== i);
@@ -316,20 +317,26 @@ function answer(knew) {
     x.q.push(i);
   }
   save();
+  if (!x.q.length) {
+    app.innerHTML = '<div class="top"><button class="ghost" data-act="home">← Acasă</button></div><section class="panel" style="text-align:center"><h2>🎉 Felicitări!</h2><p>Ai parcurs toate cele <b>' + x.total + '</b> flashcarduri la ' + NAMES[subject] + '!</p><button class="sub ' + subject + '" data-act="restart">🔁 Ia-o de la capăt</button></section>';
+    return;
+  }
   render();
 }
 
 document.addEventListener("click", e => {
+  const startBtn = e.target.closest("[data-start]");
+  if (startBtn) { start(startBtn.dataset.start); return; }
+
   const act = e.target.closest("[data-act]")?.dataset.act;
-  if (act === "bio" || act === "chem") { subject = act; flipped = false; render(); return; }
-  if (act === "home") { subject = null; render(); return; }
-  if (act === "restart") { delete state[subject]; save(); flipped = false; render(); return; }
-  if (act === "know") { flipped = false; answer(true); return; }
-  if (act === "redo") { flipped = false; answer(false); return; }
+  if (act === "home") { home(); return; }
+  if (act === "restart") { freshSession(subject); render(); return; }
+  if (act === "know") { answer(true); return; }
+  if (act === "redo") { answer(false); return; }
   if (e.target.closest("#card")) flip();
 });
 
-render();
+home();
 </script>
 </body>
 </html>
