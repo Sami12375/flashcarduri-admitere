@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flashcarduri Admitere Medicină</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#f3f5fa;color:#1d2638;line-height:1.5}
+main{max-width:760px;margin:auto;padding:20px 16px 40px}
+h1{font-size:1.6rem;margin:8px 0 18px}
+button{font:inherit;cursor:pointer;border:0;border-radius:16px}
+button:focus-visible,.card:focus-visible{outline:3px solid #ffb703;outline-offset:3px}
+.panel{background:#fff;border-radius:20px;padding:20px;margin-bottom:18px;box-shadow:0 4px 18px #1d263814}
+.streak{display:flex;align-items:center;gap:16px}
+.fire{font-size:3rem}
+.off{filter:grayscale(1);opacity:.5}
+.num{font-size:2rem;font-weight:800;line-height:1.1}
+.bar{height:12px;background:#e3e8f2;border-radius:9px;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:#22a06b;transition:width .3s}
+.msg{padding:12px 14px;border-radius:12px;background:#fff1cc;margin-top:14px;font-weight:600}
+.msg.ok{background:#d8f5e5}
+.subjects{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.sub{color:#fff;padding:32px 16px;font-size:1.4rem;font-weight:800}
+.sub small{display:block;font-size:.9rem;font-weight:500;margin-top:6px}
+.chimie{background:#5b3fd6}.bio{background:#0b7a55}
+.top{display:flex;justify-content:space-between;gap:10px;margin-bottom:12px}
+.ghost{background:#e3e8f2;color:#1d2638;padding:10px 16px}
+.score{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;margin:12px 0}
+.score div{background:#fff;border-radius:12px;padding:8px;font-size:.85rem}
+.score b{display:block;font-size:1.4rem}
+.scene{perspective:1400px}
+.card{display:grid;transform-style:preserve-3d;transition:transform .55s;cursor:pointer;border-radius:22px}
+.card.flip{transform:rotateY(180deg)}
+.face{grid-area:1/1;min-height:330px;min-width:0;background:#fff;border-radius:22px;padding:22px;box-shadow:0 6px 24px #1d26381f;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column}
+.back{transform:rotateY(180deg);background:#f0fbf6}
+.tag{font-size:.8rem;color:#56617a;font-weight:600}
+.txt{white-space:pre-line;overflow-wrap:anywhere;margin:auto 0;padding:14px 0}
+.front .txt{font-size:1.25rem;font-weight:700;text-align:center}
+.hint{font-size:.8rem;color:#56617a;text-align:center}
+.rate{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px;visibility:hidden}
+.rate.show{visibility:visible}
+.rate button{color:#fff;padding:16px 8px;font-weight:700}
+.yes{background:#16794c}.no{background:#b84a16}
+.center{text-align:center}
+@media(max-width:480px){.sub{font-size:1.15rem;padding:26px 8px}.front .txt{font-size:1.1rem}.face{padding:18px}}
+@media(prefers-reduced-motion:reduce){.card{transition:none}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+// Format: [sursa, tip, față, spate]
+const CARDS = {
+chimie: [
+["MG 1","Teorie","Ce alcaloizi din test intră în compoziția extractului de mac?","Codeina și papaverina."],
+["MG 1","Reacție","Ce reacție folosești pentru a obține din glicerină un compus utilizat ca medicament?","Esterificarea cu acid azotic, raport molar 1:3:\nC₃H₅(OH)₃ + 3 HNO₃ → C₃H₅(ONO₂)₃ + 3 H₂O\n\nProdusul este trinitratul de glicerină (nitroglicerina), un ester anorganic."],
+["MG 1","Teorie","Ce se întâmplă cu enzima implicată în hidroliza enzimatică a aspirinei?","Se inactivează prin acetilare.\n\nCapcane: adrenalina NU este bază azotată purinică, iar piridoxina (vitamina B₆) NU intră în constituția acizilor nucleici."],
+["MG 2","Teorie","Ce tip de compus este benzencarbaldehida și cum se comportă acetona față de apă?","Benzencarbaldehida (C₆H₅–CHO) este o aldehidă aromatică.\nAcetona este solubilă în apă."],
+["MG 2 · MD 2","Teorie","Cum sunt punctele de fierbere ale compușilor carbonilici față de ale alcoolilor cu același număr de atomi de C?","Mai mici: alcoolii formează legături de hidrogen între molecule, compușii carbonilici nu.\n\nExemplu: p.f. acetonă < p.f. izopropanol."],
+["MG 2","Reacție","Prin ce reacție se obține acetofenona din benzen?","Acilare Friedel-Crafts cu clorură de acetil (sau anhidridă acetică), NU cu acetonă:\nC₆H₆ + CH₃–COCl → C₆H₅–CO–CH₃ + HCl (AlCl₃)"],
+["MG 2","Teorie","Ce se formează la condensarea formaldehidei cu fenolul, la rece?","Alcooli hidroxibenzilici (orto și para), NU esteri:\nC₆H₅OH + CH₂O → HO–C₆H₄–CH₂OH"],
+["MG 3","Reacție","Cum reacționează acidul o-hidroxibenzoic cu etanolul?","Esterificare în cataliză acidă, cu formarea unui hidroxiester:\no-HO–C₆H₄–COOH + C₂H₅OH ⇌ o-HO–C₆H₄–COOC₂H₅ + H₂O\n\nProdusul este salicilatul de etil."],
+["MG 3","Teorie","Acidul o-hidroxibenzoic: denumire, aciditate și comportare față de Cu","Este acidul salicilic, mai tare decât acidul benzoic. Nu reacționează cu Cu, metal situat după hidrogen în seria activității.\n\nAcidul acetilsalicilic este alt compus: aspirina."],
+["MG 3","Reacție","Ce se obține din acid salicilic și clorură de acetil?","Acid acetilsalicilic (aspirină):\no-HO–C₆H₄–COOH + CH₃COCl → o-CH₃COO–C₆H₄–COOH + HCl"],
+["MG 4","Problemă","Ce reacție folosești la o problemă cu fermentația alcoolică a glucozei?","C₆H₁₂O₆ → 2 C₂H₅OH + 2 CO₂ (drojdie de bere)\n\n3,6 kg soluție 10% → 360 g glucoză\n360 : 180 = 2 moli glucoză\n→ 4 moli etanol și 4 moli CO₂\nV(CO₂) = 4 · 22,4 = 89,6 dm³ (c.n.)\n\nEtanolul este lichid: 4 · 46 = 184 g; V = 184 : 0,8 = 230 mL."],
+["MG 4","Problemă","Ce reacție folosești pentru a trece de la etanol la etanal cu K₂Cr₂O₇ / H₂SO₄?","3 C₂H₅OH + K₂Cr₂O₇ + 4 H₂SO₄ → 3 CH₃CHO + K₂SO₄ + Cr₂(SO₄)₃ + 7 H₂O\n\nRaport etanol : etanal = 1 : 1\n4 moli etanol → 4 · 44 = 176 g etanal."],
+["MG 5","Problemă","Ce reacție descrie autocondensarea aldolică bimoleculară a propanalului?","2 CH₃–CH₂–CHO → CH₃–CH₂–CH(OH)–CH(CH₃)–CHO (mediu bazic)\n\nProdus: 3-hidroxi-2-metilpentanal.\nO moleculă participă prin Cα (componentă metilenică), cealaltă prin grupa C=O.\n2 moli propanal → 1 mol aldol."],
+["MG 5","Problemă","1 mol aldol + 4 moli Na + 2 moli etanol: ce reacții scrii?","1) Reducerea grupei –CHO:\nR–CHO + 2 Na + 2 C₂H₅OH → R–CH₂OH + 2 C₂H₅ONa\n\n2) Ceilalți 2 moli de Na reacționează cu diolul:\nCH₃CH₂–CH(OH)–CH(CH₃)–CH₂OH + 2 Na → CH₃CH₂–CH(ONa)–CH(CH₃)–CH₂ONa + H₂\n\nLa final: sare disodică (2 C asimetrici), etoxid de sodiu și 1 mol H₂ = 22,4 L. 2-metil-1,3-pentandiolul liber nu mai există."],
+["MG 6","Problemă","Cum numeri tetrapeptidele din Lys-Ala + Val + Gly, cu Gly la capătul C-terminal?","Lys-Ala rămâne ca unitate, iar lisina are două grupe –NH₂ (α și ε).\n\n1) Val-Lys-Ala-Gly, Val legată la α-NH₂\n2) Val-Lys-Ala-Gly, Val legată la ε-NH₂\n3) Lys-Ala-Val-Gly\n\nTotal: 3 tetrapeptide."],
+["MG 7","Reacție","Ce reacție a etanalului duce la un compus cu izomerie optică?","Autocondensarea aldolică:\n2 CH₃–CHO → CH₃–CH(OH)–CH₂–CHO\n\n3-Hidroxibutanalul are C₃ asimetric."],
+["MG 7","Reacție","Ce reacție a 2-butenei dă un compus cu izomerie optică?","Oxidarea blândă cu reactiv Bayer:\n3 CH₃–CH=CH–CH₃ + 2 KMnO₄ + 4 H₂O → 3 CH₃–CH(OH)–CH(OH)–CH₃ + 2 MnO₂ + 2 KOH\n\n2,3-Butandiolul are doi atomi de C asimetrici."],
+["MG 7","Teorie","Ce produși fără izomerie optică se obțin din propenă + H₂O, 2,6-dimetilheptan-4-onă + H₂ și hidroliza dipalmitostearinei?","• propenă + H₂O → 2-propanol\n• cetona + H₂ → 2,6-dimetilheptan-4-ol (substituenți identici la C₄)\n• hidroliza bazică → glicerină + palmitat + stearat\n\nNiciunul nu are C asimetric."],
+["MG 8","Reacție","Ce se obține din 2,3-dimetil-3-buten-2-ol cu K₂Cr₂O₇ / H₂SO₄?","Oxidare energică, cu ruperea dublei legături:\n(CH₃)₂C(OH)–C(CH₃)=CH₂ + 4 [O] → (CH₃)₂C(OH)–CO–CH₃ + CO₂ + H₂O\n\nProdus: 3-hidroxi-3-metil-butan-2-ona. Alcoolul terțiar nu se oxidează."],
+["MG 8","Teorie","2,3-Dimetil-3-buten-2-ol: legături intermoleculare, oxidare blândă, adiția apei","• Formează legături de hidrogen între molecule.\n• KMnO₄ / HO⁻ → triol cu UN singur C asimetric.\n• Adiția H₂O → 2,3-dimetil-2,3-butandiol, fără C asimetric, deci fără mezoformă.\n• Are un singur C cuaternar (C₃); C₂ este terțiar."],
+["MG 9","Reacție","Ce se formează din anilină și H₂SO₄ la 100 °C?","Acid fenilsulfamic:\nC₆H₅–NH₂ + H₂SO₄ → C₆H₅–NH–SO₃H + H₂O"],
+["MG 9","Reacție","Cum reacționează dietilamina cu HCl?","Reacție acid-bază:\n(C₂H₅)₂NH + HCl → (C₂H₅)₂NH₂⁺Cl⁻\n\nClorură de dietilamoniu."],
+["MG 9","Reacție","Care este reacția de diazotare a clorurii de fenilamoniu?","C₆H₅–NH₃⁺Cl⁻ + NaNO₂ + HCl → [C₆H₅–N≡N]⁺Cl⁻ + 2 H₂O + NaCl\n\nSarea de diazoniu se cuplează cu fenoli și amine aromatice, nu cu ciclohexilmetanol."],
+["MG 9 · MD 5","Problemă","Ce reacție folosești la alchilarea completă a anilinei cu clorură de metil?","C₆H₅–NH₂ + 3 CH₃Cl → [C₆H₅–N(CH₃)₃]⁺Cl⁻ + 2 HCl\n\nAtenție: se formează 2 HCl, nu 3."],
+["MD 5","Problemă","17,15 g clorură de fenil-trimetil-amoniu, CH₃Cl în exces 15%: cum calculezi?","C₆H₅–NH₂ + 3 CH₃Cl → [C₆H₅–N(CH₃)₃]⁺Cl⁻ + 2 HCl\n\nn = 17,15 : 171,5 = 0,1 moli\nAnilină: 0,1 · 93 = 9,3 g\nCH₃Cl: 0,3 · 1,15 = 0,345 moli ≈ 17,42 g\nHCl: 0,2 moli = 7,3 g\nHCl + NaOH → NaCl + H₂O: 0,2 moli = 8 g NaOH"],
+["MG 10","Teorie","Compară bazicitatea dietilaminei cu a amoniacului. Ce fel de bază este trimetilamina?","Dietilamina este mai tare decât NH₃ în soluție apoasă, datorită efectului +I al grupelor etil.\nTrimetilamina este bază monoacidă."],
+["MG 10","Problemă","Ce formule folosești pentru pH și pOH la baze tari și slabe?","pH + pOH = 14; pOH = –lg[HO⁻]\n\n• NaOH 0,1 M: pOH = 1, pH = 13\n• KOH: soluție bazică, [H₃O⁺] < 10⁻⁷ mol/L\n• Metilamina 10⁻⁴ M: bază slabă, ionizată parțial, [HO⁻] < 10⁻⁴, deci pOH > 4"],
+["MG 11","Teorie","p-Hidroxibenzoatul de etil: câte perechi neparticipante și câți esteri metilici izomeri cu nucleu benzenic și OH fenolic?","6 perechi: 3 atomi de O · 2.\n\n13 esteri metilici:\n• HO–C₆H₃(CH₃)–COOCH₃: 10\n• HO–C₆H₄–CH₂–COOCH₃: 3"],
+["MG 11","Reacție","Ce reacții dă p-hidroxibenzoatul de etil cu oxidul de etenă și cu NaOH?","Oxid de etenă, la OH fenolic:\nC₂H₅OOC–C₆H₄–OH + C₂H₄O → C₂H₅OOC–C₆H₄–O–CH₂–CH₂–OH\n\nNaOH:\nHO–C₆H₄–COOC₂H₅ + 2 NaOH → NaO–C₆H₄–COONa + C₂H₅OH + H₂O\n\nRezultă etanol, nu etoxid. Esterul provine din acid p-hidroxibenzoic, nu salicilic."],
+["MG 12","Reacție","Ce acizi monocarboxilici din test reacționează cu propanoatul de sodiu și de ce?","Acidul benzoic și acidul formic, mai tari decât acidul propanoic:\nR–COOH + C₂H₅COONa → R–COONa + C₂H₅COOH\n\nAcidul ftalic și cel glutamic sunt dicarboxilici, iar HCl este acid anorganic."],
+["MG 13","Teorie","Elementele organogene din acetatul de calciu și formula brută a metanolului","Acetat de calciu: C, H, O, Ca.\nMetanol: CH₄O este și formulă brută, și moleculară."],
+["MG 13","Teorie","Ce valență are grupa funcțională din acetatul de etil? Este anhidrida acetică izomeră cu cea maleică?","Grupa ester este trivalentă.\n\nNu sunt izomere: anhidrida acetică este C₄H₆O₃, cea maleică C₄H₂O₃.\nAnilina conține o catenă aromatică."],
+["MG 14","Problemă","Ce reacții folosești la saponificarea tributanoilglicerolului cu KOH în exces, neutralizat cu HCl?","C₃H₅(OCO–C₃H₇)₃ + 3 KOH → C₃H₅(OH)₃ + 3 C₃H₇COOK\nKOH + HCl → KCl + H₂O\n\n60,4 : 302 = 0,2 moli ester → 0,6 moli KOH\nExces: 1 – 0,6 = 0,4 moli\nHCl: 0,4 · 36,5 = 14,6 g\nSoluție 10%: 146 g = 0,146 kg"],
+["MG 15","Problemă","Ce reacție folosești pentru obținerea acidului sulfanilic și cum calculezi H₂SO₄?","C₆H₅–NH₂ + H₂SO₄ → p-H₂N–C₆H₄–SO₃H + H₂O (200 °C)\n\n519 : 173 = 3 moli acid sulfanilic → 3 moli anilină\nH₂SO₄ cu exces 10%: 3,3 moli = 323,4 g pur\nPuritate 90%: 323,4 : 0,9 = 359,33 g"],
+["MG 15","Problemă","Ce reacții au loc la tratarea amestecului acid sulfanilic + exces H₂SO₄ cu NaOH?","H₂N–C₆H₄–SO₃H + NaOH → H₂N–C₆H₄–SO₃Na + H₂O\nH₂SO₄ + 2 NaOH → Na₂SO₄ + 2 H₂O\n\nExces H₂SO₄: 0,3 moli = 29,4 g\nNaOH: 3 · 1,2 = 3,6 moli\nConsum: 3 + 0,6 = 3,6 moli → nu rămâne NaOH.\nApa din reacții: 3 + 3 + 0,6 = 6,6 moli, deci mai mult de 54 g."],
+["MD 1","Teorie","Zaharoza: câte grupe OH are, ce tip de glucidă este și este optic activă?","• 8 grupe hidroxil de tip alcool\n• oligozaharidă care se poate hidroliza\n• compus optic activ\n• legătură 1,2-dicarbonilică\n\nNU este amestec de glucoză și fructoză; acesta este zahărul invertit."],
+["MD 1","Reacție","Care este reacția de hidroliză a zaharozei?","C₁₂H₂₂O₁₁ + H₂O → C₆H₁₂O₆ (glucoză) + C₆H₁₂O₆ (fructoză)\n\nAmestecul echimolar obținut este zahărul invertit."],
+["MD 2","Teorie","Ce relație există între 2,3-dimetilbutanal și ciclohexanol?","Izomeri de constituție: ambii au formula C₆H₁₂O."],
+["MD 2","Reacție","Ce se obține din metanal + acetofenonă prin condensare aldolică?","C₆H₅–CO–CH₃ + CH₂O → C₆H₅–CO–CH₂–CH₂OH\n\nProdus: 3-hidroxi-1-fenil-1-propanonă. Metanalul nu are Hα, deci este componentă carbonilică."],
+["MD 2","Reacție","Ce dă 2-butenalul cu reactivul Tollens?","Acid 2-butenoic; dubla legătură se păstrează:\nCH₃–CH=CH–CHO + 2 [Ag(NH₃)₂]OH → CH₃–CH=CH–COOH + 2 Ag + 4 NH₃ + H₂O\n\nÎn mediul amoniacal, acidul se găsește ca sare de amoniu."],
+["MD 2","Reacție","Ce se obține la hidroliza bazică a 1,2-diclorobutanului?","CH₂Cl–CHCl–C₂H₅ + 2 NaOH → CH₂OH–CH(OH)–C₂H₅ + 2 NaCl\n\n1,2-Butandiol. Butanona s-ar obține din 2,2-diclorobutan."],
+["MD 3","Problemă","Esterul metilic are masa cu 23,33% mai mare decât acidul. Ce reacție și ce relație folosești?","R–COOH + CH₃OH ⇌ R–COOCH₃ + H₂O\n\nM(ester) = M(acid) + 14\n14 = 0,2333 · M → M = 60\nAcid etanoic → etanoat de metil (acetat de metil)."],
+["MD 4","Teorie","Ce catalizează lipazele și tripsina?","Lipazele: hidroliza enzimatică a grăsimilor.\nTripsina: hidroliza legăturilor peptidice la care participă lisina."],
+["MD 4","Teorie","Ce denaturează enzimele, ce ion are termolisina și unde se aplică hidroliza amidonului?","• Acizii și bazele tari denaturează enzimele.\n• Termolisina conține Zn²⁺, nu Cu²⁺.\n• Hidroliza amidonului: obținerea berii și a alcoolului."],
+["MD 6","Reacție","Ce compuși rezultă din condensarea crotonică trimoleculară a propanonei?","3 CH₃–CO–CH₃ → C₉H₁₄O + 2 H₂O\n\n• 2,6-dimetil-2,5-heptadien-4-ona = diizopropilidenpropanona\n• 4,6-dimetil-3,5-heptadien-2-ona"],
+["MD 7","Reacție","Cum reacționează p-crezolatul de sodiu cu acidul formic?","Acidul mai tare deplasează fenolul:\np-CH₃–C₆H₄–ONa + HCOOH → p-CH₃–C₆H₄–OH + HCOONa"],
+["MD 7","Reacție","Cum obții acetatul de naftil din naftoxid de sodiu?","CH₃–COCl + C₁₀H₇–ONa → CH₃–COO–C₁₀H₇ + NaCl\n\nFenolii se esterifică cu cloruri acide sau anhidride. Fenolul nu reacționează cu NaCl și nu cedează H⁺ util acidului acetic; cu HNO₃ dă nitrofenoli."],
+["MD 8","Teorie","Etanoatul de etil: formulă brută, % oxigen, legături σ, un izomer","C₄H₈O₂; formula brută C₂H₄O\n%O = 32 : 88 · 100 = 36,36%\n13 legături σ\nIzomer de constituție: metanoatul de 1-propil.\nNu are C terțiar."],
+["MD 9","Teorie","Ce se întâmplă la dizolvarea salicilatului de disodiu în apă?","• Agitarea favorizează dizolvarea.\n• Se stabilesc legături ion-dipol.\n• Soluția conduce curentul electric.\n• Desprinderea ionilor din cristal CONSUMĂ energie."],
+["MD 9","Problemă","Ce formulă folosești pentru concentrația a 18,2 g sare în 100 mL apă?","c% = m(dizolvat) : m(soluție) · 100\n\nm(soluție) = 18,2 + 100 = 118,2 g\nc = 15,4%, nu 18,2%."],
+["MD 10","Teorie","Ce afirmații sunt corecte despre izomerii C₃H₆O₃?","• Aldehida glicerică are două formule Fischer.\n• Conform testului, există 4 hidroxiesteri stabili, unul cu C asimetric.\n• Enantiomerii acidului 2-hidroxipropanoic pot forma un amestec racemic.\n\nAcidul gliceric este C₃H₆O₄. Gliceraldehida și 1,3-dihidroxipropanona sunt izomeri de constituție."],
+["MD 11","Problemă","Câte dipeptide izomere de constituție se obțin din 2 moli de acid aspartic?","Două: grupa –NH₂ a unei molecule se leagă de –COOH din α sau de –COOH din β al celeilalte.\n\nR–COOH + H₂N–R' → R–CO–NH–R' + H₂O"],
+["MD 12","Reacție","Ce rezultă la hidroliza tripalmitinei cu NaOH?","C₃H₅(OCO–C₁₅H₃₁)₃ + 3 NaOH → C₃H₅(OH)₃ + 3 CH₃–(CH₂)₁₄–COONa\n\nAnionii au caracter dublu, polar și nepolar, care le asigură capacitatea de spălare."],
+["MD 12","Teorie","Ce formează la hidroliză bazică 1,2,3-tributanoilglicerina și dipalmitostearina?","Tributanoilglicerina: săpun și 1,2,3-propantriol, conform baremului.\nDipalmitostearina: doar DOI derivați, palmitat și stearat.\n\nDiscutabil: butanoatul are catenă scurtă, deci spală slab."],
+["MD 13","Reacție","Ce reacție are loc între etanol și sodiu și ce se întâmplă la adăugarea apei?","2 C₂H₅OH + 2 Na → 2 C₂H₅ONa + H₂↑\nC₂H₅ONa + H₂O → C₂H₅OH + NaOH\n\nEtoxidul este compus ionic; soluția finală are pH bazic."],
+["MD 14","Teorie","1,4-Fenilendiamina: reacție cu oxidul de etenă, bazicitate, obținere","• Reacționează cu oxidul de etenă (–NH–CH₂–CH₂–OH).\n• Este o bază mai slabă decât dietilamina.\n• Este diamină primară.\n• Se obține din p-dinitrobenzen, nu din izomerul meta."],
+["MD 14","Teorie","Din ce se obține metiloranjul?","Din acid sulfanilic, prin diazotare și cuplare cu N,N-dimetilanilina. NU din 1,4-fenilendiamină."],
+["MD 15","Reacție","Cum se obțin benzoatul de metil și acetatul de propil?","C₆H₅–COOH + CH₃OH ⇌ C₆H₅–COO–CH₃ + H₂O\n\nCH₃CH₂CH₂–OH + (CH₃CO)₂O → CH₃CH₂CH₂–OCO–CH₃ + CH₃COOH"],
+["MD 15","Reacție","Care este produsul corect din etilenglicol + 2 acid acetic?","HO–CH₂–CH₂–OH + 2 CH₃COOH ⇌ CH₃–COO–CH₂–CH₂–OCO–CH₃ + 2 H₂O\n\nAtenție la orientarea grupei ester. Hidroliza unui ester cu NaOH nu este esterificare."]
+],
+bio: [
+["MG 16","Teorie","Ce se reabsoarbe selectiv la nivelul tubilor contorți proximali?","Glucoza și aminoacizii, cu consum de ATP."],
+["MG 16","Teorie","Ce formează arteriola aferentă și ce formează arteriola eferentă?","Aferentă: rețeaua de capilare glomerulare, unde se produce filtrarea.\nEferentă: părăsește glomerulul și formează rețeaua capilară peritubulară."],
+["MG 16","Teorie","Ce se secretă activ în tubul contort distal? Ce hormon determină secreția de K⁺?","Acid uric, creatinină, amoniac, ioni de hidrogen și antibiotice.\n\nSecreția de K⁺ este efectul aldosteronului, nu al ADH."],
+["MG 17","Teorie","Ce este conductibilitatea și ce rol are laringele?","Conductibilitatea: proprietate specifică neuronului; transmite impulsul nervos spre și dinspre SNC.\nLaringele: țesut conjunctiv și structuri cartilaginoase; asigură trecerea aerului și intervine în producerea sunetelor."],
+["MG 17","Teorie","Homeostazia și reproducerea sexuată: care sunt capcanele?","Homeostazia menține parametrii mediului INTERN.\nCreșterea și înlocuirea structurilor uzate se fac prin mitoză, nu prin reproducere sexuată.\nTransportul gazelor este asigurat de sânge."],
+["MG 18","Teorie","Când se finalizează spermatogeneza?","Când spermatidele formează spermatozoizi maturi, imobili, prezenți în lumenul tubului seminifer."],
+["MG 18","Teorie","Ce se întâmplă în anafaza I și când se finalizează a doua meioză a oogenezei?","Anafaza I: se separă cromozomii pereche aliniați la placa ecuatorială.\nMeioza II se finalizează în prezența spermatozoidului și poate fi urmată de fecundație.\n\nGameții au 23 de cromozomi, nu 46."],
+["MG 19","Teorie","Ce secretă veziculele seminale și ce rol are epididimul?","Veziculele seminale: lichid cu fructoză, pentru nutriția spermatozoizilor.\nEpididimul: lichid cu pH acid; resoarbe spermatozoizii deteriorați și reziduurile."],
+["MG 19","Teorie","Ce produc celulele interstițiale testiculare? De unde se eliberează FSH?","Testosteron, care stimulează sinteza proteinelor.\nFSH este eliberat de hipofiza anterioară, nu de hipotalamus.\nSecreția prostatei este alcalină."],
+["MG 20 · MD 20","Teorie","Ce secretă celulele parietale gastrice?","Acid clorhidric și factor intrinsec, necesar absorbției vitaminei B12 în intestinul subțire."],
+["MG 20","Teorie","Câte straturi are peretele tractului gastrointestinal? Fac parte din tract ficatul și parotidele?","Patru straturi.\nFicatul și glandele parotide sunt glande anexe, nu segmente ale tractului."],
+["MG 21 · MD 34","Teorie","Care este efectul vasopresinei (ADH)?","Reabsorbția apei din tubul contort distal și colector, prin deschiderea porilor din membranele celulare."],
+["MG 21 · MD 18 · MD 34","Teorie","Unde este localizată hipofiza?","În șaua turcească a osului sfenoid, înapoia chiasmei optice. Printr-o tijă se leagă de partea inferioară a hipotalamusului."],
+["MG 21 · MD 34","Teorie","Ce efecte au cortizolul și parathormonul?","Cortizolul: vasoconstricție și rol antiinflamator.\nParathormonul: activarea renală a vitaminei D, care reglează absorbția calciului în intestin."],
+["MG 21 · MD 34","Teorie","Ce hormon controlează eliberarea bilei în duoden?","Colecistokinina, NU secretina. Secretina stimulează secreția pancreatică bogată în bicarbonat."],
+["MG 22 · MD 22","Teorie","Unde se termină măduva spinării și ce prezintă la suprafață?","Se termină la nivelul discului dintre primele două vertebre LOMBARE.\nLa suprafață: substanță albă, din fibre mielinizate dispuse în tracturi ascendente și descendente."],
+["MG 22 · MD 22","Teorie","Ce spațiu delimitează pia mater și arahnoida?","Spațiul în care circulă lichidul cefalorahidian, prezent și în canalul ependimar."],
+["MG 22 · MD 22","Teorie","Ce rădăcini are nervul spinal?","Dorsală: senzorială.\nVentrală: motorie.\n\nImpulsul motor ajunge la efector, nu la receptor."],
+["MG 23","Teorie","Ce formează histonele și ADN-ul? Ce rol are aparatul Golgi?","Nucleozomi.\nGolgi procesează și împachetează proteine și lipide în vezicule, pentru transport."],
+["MG 23","Teorie","Rolul proteinelor periferice; unde se află receptorii; ce face o soluție hipertonă?","Proteinele periferice pot acționa ca enzime și intervin în remodelarea celulară la diviziune și contracție.\nReceptorii se află pe fața EXTERNĂ.\nÎn soluție hipertonă, celula se zbârcește, nu se lizează."],
+["MG 24","Teorie","Ce este linia Z și ce este zona H?","Linia Z: locul unde se întrepătrund filamentele de actină din două sarcomere adiacente.\nZona H: doar filamente de miozină; împarte banda A în două părți egale."],
+["MG 24 · MD 25","Teorie","Ce conferă mușchiului scheletic aspectul striat?","Distribuția repetitivă a sarcomerelor.\n\nMiofilamentele subțiri = actină, cele groase = miozină. Sarcomerul se află în miofibrilă, nu în sarcolemă."],
+["MG 25 · MD 46","Teorie","Când devine completă respirația celulară în mitocondrie?","Când oxigenul provenit din inspirație se transformă în apă."],
+["MG 25 · MD 46","Teorie","Care este rolul lizozomilor și al reticulului endoplasmatic rugos?","Lizozomii: vezicule cu enzime, digestia particulelor nutritive intracelulare.\nRER: are atașați ribozomi, cu rol în sinteza proteică."],
+["MG 25 · MD 46","Teorie","Capcane: citoscheletul și reticulul endoplasmatic neted","Citoscheletul: fibre, filamente și molecule PROTEICE, nu lipidice.\nREN: sinteza lipidelor, nu a glucidelor."],
+["MG 26 · MD 17","Teorie","Ce sunt bursele din unele diartroze?","Saci închiși căptușiți de o membrană sinovială, care o continuă pe cea a cavității sinoviale vecine."],
+["MG 26 · MD 17","Teorie","Ce caracterizează amfiartrozele dintre vertebre și sindesmoza?","Amfiartrozele: disc de fibrocartilaj care absoarbe șocurile.\nSindesmoza: membrană fibroasă între diafizele a două oase lungi adiacente."],
+["MG 26 · MD 17","Teorie","Ce acoperă suprafețele articulare? Există sutură fronto-occipitală?","Cartilajul articular; membrana sinovială NU acoperă suprafețele articulare.\nFrontalul și occipitalul nu se articulează între ele, ci cu parietalele."],
+["MG 27 · MD 39","Teorie","Unde este ficatul și cum este organizat?","Glandă anexă, subdiafragmatic, în hipocondrul drept.\nLobi → lobuli, cu hepatocite și celule Kupffer."],
+["MG 27 · MD 39","Teorie","Ce vas aduce ficatului oxigen și substanțe nutritive?","Artera hepatică, ramură a trunchiului celiac.\n\nChilomicronii NU ajung prin sistemul port: intră întâi în limfă."],
+["MG 27 · MD 39","Teorie","Conține bila enzime digestive?","Nu. Sărurile biliare emulsionează mecanic lipidele în picături fine."],
+["MG 28","Teorie","Ce structuri conjunctive învelesc mușchiul scheletic? Care mușchi rămân contractați cel mai mult?","Epimisium și fascie.\nMușchii netezi au cea mai mare capacitate de a rămâne contractați.\nMușchii scheletici se contractă voluntar, prin stimuli transmiși la placa motorie."],
+["MG 28","Teorie","Ce mușchi are fibre fusiforme și cum sunt nucleii fibrei cardiace?","Fibre fusiforme: mușchiul neted.\nFibra cardiacă: de obicei un nucleu central. Nucleii numeroși periferici aparțin fibrei scheletice."],
+["MG 29","Teorie","Ce rol au valvele venelor?","Lambourile lor se închid și împiedică refluxul sângelui."],
+["MG 29 · MD 37","Teorie","Cum se numește sângele pompat de un ventricul la fiecare sistolă?","Volum-bătaie.\n\nDebitul cardiac este cantitatea pompată pe minut."],
+["MG 29 · MD 37","Teorie","Ce valvă previne refluxul în atriul stâng? Dar în cel drept?","Stâng: mitrală (bicuspidă).\nDrept: tricuspidă."],
+["MG 29","Teorie","De unde au origine arterele coronare?","Din aorta ascendentă, nu din aorta descendentă."],
+["MG 30","Teorie","Ce sunt gama globulinele?","Anticorpi sintetizați de plasmocitele formate după stimularea antigenică a limfocitelor B."],
+["MG 30","Teorie","Rolul proteinelor transmembranare și digestia gastrică a proteinelor","Pot transporta molecule organice.\nO parte din proteinele ingerate se digeră gastric prin pepsină, activată de HCl.\n\nProteinele nu trec, în mod normal, în filtratul glomerular."],
+["MG 31","Teorie","Din ce se regenerează ATP și ce îl descompune în mușchi?","Din ADP și grupări fosfat, care pot proveni din fosfocreatină.\nATP-aza din capetele de miozină îl descompune, eliberând energie."],
+["MG 31","Teorie","Unde are loc conversia glucozei în acid lactic? Ce transportă O₂ în sânge?","În citoplasmă, cu câștig de 2 ATP.\nHemoglobina transportă O₂ în sânge; mioglobina îl leagă în mușchi."],
+["MG 32 · MD 49","Teorie","Unde se percepe gustul amar? Ce recepționează corpusculii Pacini?","Amar: porțiunea posterioară a limbii.\nPacini: presiunile și vibrațiile puternice de la nivelul pielii."],
+["MG 32 · MD 49","Teorie","Prin ce os trec fibrele olfactive și ce lichid umple labirintul osos?","Prin lama ciuruită a ETMOIDULUI, nu a sfenoidului.\nLabirintul osos conține PERILIMFĂ, asemănătoare LCR. Endolimfa este în labirintul membranos."],
+["MG 33 · MD 32","Teorie","Ce determină presiunea sângelui în artere?","Debitul cardiac și rezistența la fluxul sanguin."],
+["MG 33 · MD 32","Teorie","Care este structura arterelor?","Țesut elastic în toate tunicile, pentru destindere și adaptare la pulsații.\nTunica internă: epiteliu simplu pavimentos și țesut elastic.\nNu au valve ca venele, iar sângele ajunge în arteriole și capilare, nu direct în vene."],
+["MG 34 · MD 34","Teorie","Cum ajung hormonii hipotalamici la hipofiza anterioară?","Prin sistemul port hipotalamo-hipofizar."],
+["MG 34","Teorie","Cum acționează aldosteronul?","Difuzează în celulă, se combină cu proteine și stimulează gene care codifică anumite tipuri de ARNm.\n\nTestul spune „proteine plasmatice”; fiziologic sunt receptori citoplasmatici."],
+["MG 34","Teorie","Ce secretă epifiza?","Melatonină, care poate influența ciclul zi-noapte."],
+["MG 35 · MD 26","Teorie","Din ce se sintetizează lipidele și ce hormon inhibă lipazele?","Din acetil-CoA rezultat, în general, din glucoză.\nInsulina inhibă lipazele."],
+["MG 35","Teorie","Ce risc aduc LDL și ce rol au lipidele în starea postabsorbtivă?","LDL: risc crescut de boli coronariene.\nPostabsorbtiv: sursă de energie, economisind glucoza pentru sistemul nervos."],
+["MG 35","Teorie","Câte molecule de ATP rezultă dintr-un acid gras prin beta-oxidare? Capcana cu 129","129 ATP corespund unui acid cu 16 atomi de C (palmitic), nu cu 26."],
+["MG 36","Teorie","Simpatic sau parasimpatic: salivație slabă, contracția pupilei, revenirea după stres","Salivație slabă: simpatic.\nContracția pupilei: parasimpatic cranian.\nRevenirea la normal: parasimpatic."],
+["MG 36","Teorie","Originea simpaticului și efectul acetilcolinei asupra vezicii","Simpaticul: origine toraco-lombară.\nAcetilcolina contractă musculatura vezicii."],
+["MG 37 · MD 27","Teorie","Ce anticorpi are o persoană de grup 0?","Anti-A și anti-B, indiferent de Rh."],
+["MG 37 · MD 27","Teorie","Cum se evită eritroblastoza fetală?","Femeia Rh-negativ primește anticorpi anti-Rh în timpul sarcinii sau la nașterea primului copil."],
+["MG 37 · MD 27","Teorie","Unde se află antigenul Rh? Cui NU poate dona o persoană 0 pozitiv?","Pe membrana eritrocitelor, nu în plasmă.\n0 pozitiv nu poate dona persoanelor Rh-negativ.\nPersoanele Rh-negativ sunt minoritare."],
+["MG 38 · MD 28","Teorie","Ce este glicoliza?","Prima etapă a respirației celulare: convertește glucoza în acid piruvic."],
+["MG 38 · MD 28","Teorie","Ce procese modifică glicemia și de ce se formează glucoză din aminoacizi?","Glicogenogeneza scade glicemia, glicogenoliza o crește.\nGlucoza din aminoacizi: pentru îndepărtarea acestora din sânge, conform testului.\n\nBaremul respinge „gluconeogeneza stimulată de glucagon și epinefrină”: verifică formularea manualului."],
+["MG 38 · MD 28","Teorie","Ce hormon favorizează intrarea glucozei în celule?","Insulina, secretată de celulele beta. Glucagonul provine din celulele alfa."],
+["MG 39","Teorie","Ce centru controlează frecvența și amplitudinea respirației? Ce fac cavitățile nazale?","Și centrul pneumotaxic.\nCavitățile nazale filtrează, încălzesc și umidifică aerul."],
+["MG 39","Teorie","Unde se deschid trompele lui Eustachio și cum are loc schimbul alveolar de gaze?","În nazofaringe, nu în orofaringe.\nSchimbul este pasiv, prin difuziune.\nChemoreceptorii nu urmăresc O₂ legat de hemoglobină."],
+["MG 40","Teorie","Ce rol are splina și unde sunt plăcile Peyer?","Splina monitorizează sângele, înglobează agenți patogeni și generează răspuns imun.\nPlăcile Peyer: peretele intestinal, în special ileon."],
+["MG 40","Teorie","Unde se varsă ductul toracic și ce limfocite domină centrii germinali?","În vena subclaviculară STÂNGĂ.\nÎn centrii germinali predomină limfocitele B.\nLimfocitele T se produc în măduvă și se maturează în timus."],
+["MG 41","Teorie","Ce reprezintă complexul QRS și unda T?","QRS: depolarizarea ventriculară.\nT: repolarizarea ventriculară."],
+["MG 41","Teorie","Cât este debitul cardiac și ce îl influențează? Ce este endocardul?","Aproximativ 5250 ml/min; depinde de frecvența cardiacă și volumul-bătaie.\nEndocardul: stratul intern, care se continuă pe valve și vase."],
+["MG 42","Teorie","Ce roluri au sclera și umoarea vitroasă?","Sclera: forma ochiului, protecție, atașarea mușchilor extrinseci.\nUmoarea vitroasă: formă, menține retina pe coroidă, refractă lumina."],
+["MG 42","Teorie","Capcane: foveea, cristalinul și diametrul pupilar","Foveea: acuitate maximă în lumină puternică (conuri).\nCristalinul este elastic.\nIrisul modifică diametrul pupilei, nu corpul ciliar."],
+["MG 43 · MD 41","Teorie","Care sunt valorile urinei din vezică: flux, volum, pH?","Flux: 5 ml pe minut, în jeturi.\nVolum: până la 600 ml.\npH: 4,6-8,0; lichid clar, transparent."],
+["MG 43 · MD 41","Teorie","Unde este vezica, ce mușchi are și ce se întâmplă la micțiune?","În cavitatea pelviană, posterior de simfiza pubiană.\nPerete cu fibre musculare netede.\nParasimpaticul CONTRACTĂ musculatura vezicală."],
+["MG 44","Teorie","Cum cresc oasele lungi în lungime și ce împarte cavitatea genunchiului?","Prin depunere de cartilaj la nivelul plăcii epifizare.\nGenunchiul este o diartroză cu două meniscuri."],
+["MG 44","Teorie","Artera femurală și nervii membrului inferior","Artera femurală continuă artera iliacă externă.\nNervii femural și sciatic provin din plexul lombosacrat, nu din cel brahial."],
+["MG 44 · MD 22","Teorie","Ce se întâmplă în reflexul rotulian?","EXTENSIA gambei la percutarea ligamentului patelar. Stimulul este întinderea, nu durerea."],
+["MG 45","Teorie","Ce afirmații despre schelet sunt corecte?","Este depozit de minerale și participă indirect la echilibrul hidric.\nFormează axul central prin oasele capului, coloanei și cuștii toracice."],
+["MG 45","Teorie","Ce tip de țesut este osul și cum se formează oasele lungi?","Țesut conjunctiv.\nOasele lungi: osificare endocondrală.\nHematopoieza are loc în măduva roșie; cavitatea medulară a adultului conține măduvă galbenă."],
+["MG 46","Teorie","Ce separă plămânii și cum sunt împărțiți?","Îi separă zona mediană cu inima, timusul și vasele mari.\nLobi → lobuli, fiecare deservit de o bronhiolă."],
+["MG 46","Teorie","Ce pleură pătrunde în fisuri? Se deschid bronhiolele terminale direct în alveole?","Pleura viscerală.\nNu: bronhiolele terminale se continuă cu bronhiole respiratorii și ducte alveolare."],
+["MG 47 · MD 24","Teorie","Cum acționează plachetele la leziunea unui vas?","Interacționează cu fibrele de colagen, se agregă și formează o masă care umple leziunea."],
+["MG 47 · MD 24","Teorie","Ce produce numărul redus de plachete? Sunt plachetele celule adevărate?","Sângerări și hematoame ușoare.\nNu sunt celule, ci fragmente de citoplasmă din megacariocite.\nFactorul plachetar ține de calea INTRINSECĂ."],
+["MG 48","Teorie","Ce structuri participă la reacțiile fiziologice ale emoțiilor?","Hipotalamusul împreună cu sistemul limbic."],
+["MG 48 · MD 36","Teorie","Ce efect are noradrenalina asupra inimii?","Accelerează ritmul cardiac și amplifică contracțiile."],
+["MG 48","Teorie","Nervul median, hipoglosul și legătura dintre ventriculii III și IV","Median: plexul brahial.\nHipoglos: inervație motorie a limbii.\nVentriculii III și IV: apeductul cerebral."],
+["MG 49","Teorie","Ce efecte au hormonii tiroidieni?","Creșterea și maturarea sistemului nervos la tineri.\nActivează enzimele metabolismului glucozei, cresc consumul de O₂ și căldura produsă."],
+["MG 49 · MD 18","Teorie","Cine secretă TSH și ce face calcitonina?","TSH: hipofiza ANTERIOARĂ (adenohipofiza).\nCalcitonina crește depunerea calciului în oase.\nTiroida: doi lobi uniți prin istm."],
+["MG 50","Teorie","Unde se găsește neuronul pseudounipolar?","Pe rădăcina dorsală a nervului spinal. Are o prelungire unică, divizată în dendrită și axon."],
+["MG 50","Teorie","Ce canale se deschid la depolarizare și unde intră calciul?","Canalele de Na⁺ voltaj-dependente.\nCa²⁺ intră în butonul PREsinaptic.\nCelulele Schwann învelesc axonul, nu corpul neuronal."],
+["MD 16","Teorie","Ce rol au arterele coronare și venele cardiace?","Coronarele aduc sânge oxigenat miocardului.\nVenele cardiace duc sângele sărac în O₂ în sinusul coronarian, care se varsă în atriul DREPT."],
+["MD 18","Teorie","Ce eliberează lobul posterior și ce secretă lobul anterior al hipofizei?","Posterior: ADH, în caz de deshidratare, și oxitocină; ambele sunt sintetizate în hipotalamus.\nAnterior: prolactină, pentru producerea laptelui."],
+["MD 19","Teorie","Ce este cavitatea pleurală și ce acoperă pleura parietală?","Spațiul dintre cele două foițe; lichidul permite alunecarea lor.\nParietala acoperă interiorul cavității toracice, viscerala acoperă plămânul."],
+["MD 20","Teorie","Cine controlează secreția gastrică și cum se formează chimul?","Fibrele vagale și gastrina.\nMusculatura gastrică amestecă bolul și îl transformă în chim.\n\nLabfermentul este caracteristic sugarilor."],
+["MD 21 · MG 29 · MG 41","Teorie","Nodul sinoatrial: localizare, rol, frecvență","Peretele superior al atriului drept.\nAsigură ritmicitatea cardiacă; se depolarizează de 70-80 de ori pe minut.\nEste pacemakerul, nu nodul atrioventricular."],
+["MD 23","Teorie","Unde sunt distruse eritrocitele îmbătrânite?","În splină, ficat și măduva osoasă, de către macrofage."],
+["MD 23","Teorie","Ce pățesc eritrocitele în mediu hiperton și cine le produce?","Se zbârcesc.\nLe produce măduva osoasă; rinichiul secretă eritropoietina.\nAu antigene A și B, nu anticorpi, și nu au nucleu."],
+["MD 25","Teorie","Ce caracteristici ale fibrelor scheletice sunt corecte în test?","Control voluntar, cea mai rapidă contracție, aspect striat.\nTestul acceptă și „un set de 4-20 filamente filiforme” în sarcoplasmă.\n\nJoncțiunile gap și ramificațiile aparțin fibrei cardiace."],
+["MD 26","Teorie","Ce efecte are testosteronul?","Coborârea testiculelor în scrot la făt.\nSinteza proteică, împreună cu estrogenii.\nMaturarea spermatozoizilor după pubertate.\n\nScade FSH și LH prin feedback negativ."],
+["MD 29","Teorie","Ce conține osteonul și cine produce hidroxiapatita?","Canal central cu nervi și capilare, înconjurat de inele concentrice.\nHidroxiapatita, produsă de osteoblaste, conferă duritate."],
+["MD 29","Teorie","Ce celule sunt în lacune și care eliberează calciu din os?","Lacune: osteocite.\nEliberarea calciului prin resorbție: osteoclaste."],
+["MD 30","Teorie","Ce roluri au albuminele?","Contribuie la vâscozitatea sângelui și mențin presiunea osmotică.\n\nConform baremului, apărarea, coagularea și transportul vitaminelor nu li se atribuie."],
+["MD 31","Teorie","Cum se formează placenta și ce roluri are?","Din vilozitățile coriale unite cu țesuturile uterine.\nTransferă gaze și nutrienți și funcționează ca organ endocrin care menține sarcina."],
+["MD 31 · MD 45","Teorie","Cine secretă estrogeni și progesteron în primele 3 luni de sarcină?","Corpul galben.\nFoliculul ovarian secretă estrogeni, care influențează regenerarea endometrului."],
+["MD 45","Teorie","Ce secretă celulele interstițiale testiculare? Este placenta o gonadă?","Androgeni.\nPlacenta secretă hCG, dar nu este structură a gonadelor."],
+["MD 33","Teorie","Care este rata filtrării glomerulare la bărbați și ce o favorizează?","Aproximativ 125 ml/min.\nPermeabilitatea capilarelor glomerulare, mai mare decât a altora.\nFiltratul trece în capsula glomerulară și nu conține hematii.\nPresiunea mai mare crește filtrarea."],
+["MD 35","Teorie","Ce rol au rinichii și unde este hilul?","Mențin echilibrul acido-bazic al plasmei.\nHilul: depresiune concavă pe suprafața medială."],
+["MD 35","Teorie","Rinichii: poziție, piramide, originea aldosteronului","Poziție retroperitoneală.\nPiramidele sunt în medulară.\nAldosteronul provine din cortexul suprarenalei."],
+["MD 36","Teorie","Unde se găsesc neuronii bipolari?","În retină, urechea internă și mucoasa olfactivă."],
+["MD 36 · MD 47","Teorie","Unde sunt neurotransmițătorii? Cine face mielina în SNC? Ce sunt corpii Nissl?","În butonul terminal al neuronului PREsinaptic; pot depolariza membrana postsinaptică.\nMielina în SNC: oligodendrocitele.\nCorpii Nissl: reticul endoplasmatic rugos."],
+["MD 37","Teorie","Presiunea sistolică normală și efectul creșterii rezistenței la flux","Aproximativ 120 mmHg.\nRezistența crescută mărește presiunea arterială.\nNodul atrioventricular este în septul interATRIAL."],
+["MD 38","Teorie","Sub ce forme se transportă CO₂?","• dizolvat în plasmă și citoplasma hematiilor: aproximativ 7%\n• ioni de bicarbonat\n• carbaminohemoglobină\n\nNu se leagă de fierul din hem."],
+["MD 40","Teorie","Ce se absoarbe în intestinul subțire și în cel gros?","În ambele: ioni de sodiu, apă și vitamine.\nLipidele: prin difuziune, în intestinul subțire.\nAcizii grași cu lanț scurt: în capilarele vilozităților."],
+["MD 42","Teorie","Ce este difuziunea facilitată și de ce depinde rata ei?","Mișcare moleculară asistată de proteine membranare; rata depinde de numărul proteinelor transportoare.\nSe face în sensul gradientului.\nO₂ trece prin difuziune simplă, iar mișcarea apei este osmoză."],
+["MD 43","Teorie","Ce fac nucleaza și lactaza?","Nucleaza: ADN și ARN → nucleotide.\nLactaza: lactoză → glucoză și galactoză.\nAmbele în intestinul subțire."],
+["MD 43","Teorie","Ce rezultă din amidon sub acțiunea amilazei pancreatice?","MALTOZĂ. Testul scrie „maltază”, care este o enzimă.\nDizaharidele sunt digerate de maltază, zaharază și lactază."],
+["MD 44","Teorie","Ce caracterizează simțul mirosului?","Celulele olfactive obosesc rapid.\nEste necesar contactul receptor-moleculă.\nImpulsul merge prin nervul olfactiv.\nReceptorii sunt în partea superioară a cavității nazale; interpretarea are loc în lobul temporal."],
+["MD 47","Teorie","Ce rol are sistemul limbic și ce efect are nervul vag?","Sistemul limbic: emoții legate de supraviețuire.\nVagul: origine aparentă în bulb, încetinește ritmul cardiac.\nSimpaticul DILATĂ bronhiile."],
+["MD 47","Teorie","Care este calea gustativă?","Nervii facial și glosofaringian → bulb → talamus → lobul parietal."],
+["MD 48","Teorie","În ce structuri din test există fibre musculare netede?","Uter și duct deferent.\nEpiglota are cartilaj, iar capilarul doar endoteliu și membrană bazală."],
+["MD 50","Teorie","Ce este fibrinogenul și ce rol au limfocitele?","Fibrinogenul: proteină produsă în ficat, implicată în coagulare.\nLimfocitele: celule cheie în reacțiile imune."],
+["MD 50","Teorie","Ce este serul și ce rol are hemoglobina?","Serul este plasma fără factori de coagulare, deci nu are rol în coagulare.\nHemoglobina din eritrocite transportă gaze respiratorii.\nTromboplastina tisulară provine din țesuturile lezate."]
+]
+};
+
+const KEY = "flashcarduri-admitere-v1", GOAL = 20;
+const NAMES = {chimie:"Chimie", bio:"Biologie"};
+const app = document.getElementById("app");
+let S = {streak:0, last:"", days:{}, sess:{}};
+let subject = null, flipped = false;
+try { S = Object.assign(S, JSON.parse(localStorage.getItem(KEY)) || {}); } catch(e) {}
+
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} }
+function day(offset){
+  const d = new Date();
+  d.setDate(d.getDate() + (offset || 0));
+  return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+}
+function streak(){ return S.last === day() || S.last === day(-1) ? S.streak : 0; }
+function practice(){
+  const t = day();
+  if (S.last !== t) { S.streak = S.last === day(-1) ? S.streak + 1 : 1; S.last = t; }
+  S.days[t] = (S.days[t] || 0) + 1;
+}
+function esc(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function freshSession(s){
+  const q = CARDS[s].map((_, i) => i);
+  for (let i = q.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [q[i], q[j]] = [q[j], q[i]];
+  }
+  S.sess[s] = {q:q, known:0, redo:[], total:q.length};
+  save();
+}
+function home(){
+  subject = null;
+  const n = S.days[day()] || 0, st = streak();
+  const msg = n === 0
+    ? (st ? "🔔 Nu-ți pierde streak-ul de " + st + (st === 1 ? " zi" : " zile") + "! Fă-ți flashcardurile azi." : "🔔 Începe azi: un singur card pornește streak-ul.")
+    : n < GOAL ? "💪 Streak salvat! Mai ai " + (GOAL - n) + " până la obiectivul zilei." : "🎉 Obiectivul zilei este îndeplinit!";
+  const button = s => {
+    const x = S.sess[s];
+    const info = x && x.q.length && x.total === CARDS[s].length && (x.known || x.redo.length)
+      ? "Continuă: " + x.known + " / " + x.total + " știute" : CARDS[s].length + " carduri";
+    return '<button class="sub ' + s + '" data-start="' + s + '">' + (s === "bio" ? "🧬 " : "⚗️ ") + NAMES[s] + "<small>" + info + "</small></button>";
+  };
+  app.innerHTML = '<h1>Flashcarduri Admitere Medicină</h1><section class="panel"><div class="streak"><div class="fire ' + (n ? "" : "off") + '">🔥</div><div><div class="num">' + st + (st === 1 ? " zi" : " zile") + '</div>exersate consecutiv</div></div><p>Azi: <b>' + n + " / " + GOAL + '</b> evaluări</p><div class="bar"><i style="width:' + Math.min(100, n / GOAL * 100) + '%"></i></div><div class="msg ' + (n ? "ok" : "") + '">' + msg + '</div></section><div class="subjects">' + button("chimie") + button("bio") + "</div>";
+}
+function start(s){
+  subject = s;
+  const x = S.sess[s];
+  if (!x || !x.q.length || x.total !== CARDS[s].length) freshSession(s);
+  render();
+}
+function render(){
+  flipped = false;
+  const x = S.sess[subject];
+  if (!x.q.length) {
+    app.innerHTML = '<section class="panel center"><div class="fire">🏆</div><h1>Le știi pe toate!</h1><p>' + x.known + " carduri de " + NAMES[subject] + ' învățate în această sesiune.</p><button class="ghost" data-act="home">Pagina principală</button> <button class="ghost" data-act="again">Ia-o de la capăt</button></section>';
+    return;
+  }
+  const i = x.q[0], c = CARDS[subject][i], again = x.redo.includes(i);
+  const note = subject === "bio" ? "Conform baremului · de verificat în Barron's" : "Conform baremului";
+  app.innerHTML = '<div class="top"><button class="ghost" data-act="home">← Acasă</button><button class="ghost" data-act="restart">Resetează</button></div><div class="bar"><i style="width:' + x.known / x.total * 100 + '%"></i></div><div class="score"><div><b>' + x.known + "</b>✅ Știute</div><div><b>" + x.redo.length + "</b>🔁 De refăcut</div><div><b>" + x.q.length + '</b>Rămase</div></div><div class="scene"><div class="card" id="card" role="button" tabindex="0" aria-label="Întoarce cardul"><div class="face front"><span class="tag">' + esc(c[0]) + " · " + c[1] + (again ? " · 🔁 reluare" : "") + '</span><div class="txt">' + esc(c[2]) + '</div><span class="hint">Atinge pentru răspuns</span></div><div class="face back" aria-hidden="true"><span class="tag">Răspuns · ' + esc(c[0]) + '</span><div class="txt">' + esc(c[3]) + '</div><span class="hint">' + note + '</span></div></div></div><div class="rate" id="rate"><button class="no" data-act="redo">🔁 Vreau să refac</button><button class="yes" data-act="know">✅ Am știut</button></div>';
+}
+function flip(){
+  const card = document.getElementById("card");
+  if (!card) return;
+  flipped = !
