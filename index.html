@@ -292,7 +292,7 @@ function render(){
   }
   const i = x.q[0], c = CARDS[subject][i], again = x.redo.includes(i);
   const note = subject === "bio" ? "Conform baremului · de verificat în Barron's" : "Conform baremului";
-  app.innerHTML = '<div class="top"><button class="ghost" data-act="home">← Acasă</button><button class="ghost" data-act="restart">Resetează</button></div><div class="bar"><i style="width:' + x.known / x.total * 100 + '%"></i></div><div class="score"><div><b>' + x.known + "</b>✅ Știute</div><div><b>" + x.redo.length + "</b>🔁 De refăcut</div><div><b>" + x.q.length + '</b>Rămase</div></div><div class="scene"><div class="card" id="card" role="button" tabindex="0" aria-label="Întoarce cardul"><div class="face front"><span class="tag">' + esc(c[0]) + " · " + c[1] + (again ? " · 🔁 reluare" : "") + '</span><div class="txt">' + esc(c[2]) + '</div><span class="hint">Atinge pentru răspuns</span></div><div class="face back" aria-hidden="true"><span class="tag">Răspuns · ' + esc(c[0]) + '</span><div class="txt">' + esc(c[3]) + '</div><span class="hint">' + note + '</span></div></div></div><div class="rate" id="rate"><button class="no" data-act="redo">🔁 Vreau să refac</button><button class="yes" data-act="know">✅ Am știut</button></div>';
+  app.innerHTML = '<div class="top"><button class="ghost" data-act="home">← Acasă</button><button class="ghost" data-act="restart">Resetează</button></div><div class="bar"><i style="width:' + x.known / x.total * 100 + '%"></i></div><div class="score"><div><b>' + x.known + "</b>✅ Știute</div><div><b>" + x.redo.length + "</b>🔁 De refăcut</div><div><b>" + x.q.length + '</b>Rămase</div></div><div class="scene"><div class="card" id="card" role="button" tabindex="0" aria-label="Întoarce cardul"><div class="face front"><span class="tag">' + esc(c[0]) + " · " + c[1] + (again ? " · 🔁 reluare" : "") + '</span><div class="txt">' + esc(c[2]) + '</div><span class="hint">Atinge cardul sau butonul de mai jos</span></div><div class="face back" aria-hidden="true"><span class="tag">Răspuns · ' + esc(c[0]) + '</span><div class="txt">' + esc(c[3]) + '</div><span class="hint">' + note + '</span></div></div></div><div style="text-align:center;margin:14px 0"><button class="ghost" id="revealBtn" data-act="flip" style="width:100%;padding:12px;font-weight:600">👁️ Arată răspunsul</button></div><div class="rate" id="rate" style="display:none"><button class="no" data-act="redo">🔁 Vreau să refac</button><button class="yes" data-act="know">✅ Am știut</button></div>';
 }
 function flip(){
   const card = document.getElementById("card");
@@ -302,7 +302,9 @@ function flip(){
   const back = card.querySelector(".back");
   if (back) back.setAttribute("aria-hidden", String(!flipped));
   const rate = document.getElementById("rate");
-  if (rate) rate.style.visibility = flipped ? "visible" : "hidden";
+  if (rate) rate.style.display = flipped ? "flex" : "none";
+  const rev = document.getElementById("revealBtn");
+  if (rev) rev.textContent = flipped ? "🔄 Ascunde răspunsul" : "👁️ Arată răspunsul";
 }
 
 function answer(knew) {
@@ -317,10 +319,6 @@ function answer(knew) {
     x.q.push(i);
   }
   save();
-  if (!x.q.length) {
-    app.innerHTML = '<div class="top"><button class="ghost" data-act="home">← Acasă</button></div><section class="panel" style="text-align:center"><h2>🎉 Felicitări!</h2><p>Ai parcurs toate cele <b>' + x.total + '</b> flashcarduri la ' + NAMES[subject] + '!</p><button class="sub ' + subject + '" data-act="restart">🔁 Ia-o de la capăt</button></section>';
-    return;
-  }
   render();
 }
 
@@ -330,10 +328,10 @@ document.addEventListener("click", e => {
 
   const act = e.target.closest("[data-act]")?.dataset.act;
   if (act === "home") { home(); return; }
-  if (act === "restart") { freshSession(subject); render(); return; }
+  if (act === "restart" || act === "again") { freshSession(subject); render(); return; }
   if (act === "know") { answer(true); return; }
   if (act === "redo") { answer(false); return; }
-  if (e.target.closest("#card")) flip();
+  if (act === "flip" || e.target.closest("#card")) flip();
 });
 
 home();
